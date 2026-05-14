@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Escalas COT">
+<title>Escalas Centro COT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f6f9;color:#1a1a1a;min-height:100vh}
+.header{background:#fff;border-bottom:1px solid #e8eaf0;padding:12px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 1px 6px rgba(0,0,0,0.07)}
+.header img{width:38px;height:38px;object-fit:contain}
+.header-title{font-size:15px;font-weight:700;color:#1e3a5f}
+.header-sub{font-size:11px;color:#7a8fa6;margin-top:1px}
+.header-right{margin-left:auto}
+.btn-export-top{background:#4a7fbf;color:white;border:none;border-radius:8px;padding:8px 13px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px}
+.badge{background:#e74c3c;color:white;border-radius:10px;padding:1px 6px;font-size:10px;font-weight:700}
+.screen{display:none;padding-bottom:72px}
+.screen.active{display:block}
+.home-wrap{display:flex;flex-direction:column;align-items:center;min-height:calc(100vh - 60px);padding:0 24px 80px}
+.home-logo-area{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:40px 0 32px}
+.home-logo-area img{width:130px;height:130px;object-fit:contain}
+.home-logo-area h1{font-size:20px;font-weight:800;color:#1e3a5f;margin-top:16px;letter-spacing:-0.3px;text-align:center}
+.home-logo-area p{font-size:13px;color:#9aa3b0;margin-top:5px;text-align:center}
+.spec-buttons{width:100%;display:flex;flex-direction:column;gap:14px;padding-bottom:12px}
+.spec-btn{width:100%;border:none;border-radius:18px;padding:22px 24px;cursor:pointer;display:flex;align-items:center;gap:18px;text-align:left;transition:transform 0.12s,box-shadow 0.12s;box-shadow:0 3px 12px rgba(0,0,0,0.1)}
+.spec-btn:active{transform:scale(0.98)}
+.spec-btn-hip{background:linear-gradient(135deg,#1e3a5f 0%,#3a6fa8 100%)}
+.spec-btn-knee{background:linear-gradient(135deg,#1a6644 0%,#2ecc71 100%)}
+.spec-btn-icon{font-size:44px;line-height:1;flex-shrink:0}
+.spec-btn-info{flex:1}
+.spec-btn-title{font-size:20px;font-weight:800;color:white;margin-bottom:4px}
+.spec-btn-sub{font-size:12px;color:rgba(255,255,255,0.75);line-height:1.5}
+.spec-btn-arrow{font-size:26px;color:rgba(255,255,255,0.5);flex-shrink:0}
+.submenu-header{background:white;padding:16px 20px 14px;border-bottom:1px solid #edf0f5}
+.back-btn{display:flex;align-items:center;gap:5px;color:#4a7fbf;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:10px;background:none;border:none}
+.submenu-header h2{font-size:18px;font-weight:800;color:#1e3a5f}
+.section-title{font-size:11px;font-weight:700;color:#9aa3b0;text-transform:uppercase;letter-spacing:0.6px;padding:16px 16px 8px}
+.patology-grid{display:flex;flex-direction:column;gap:10px;padding:0 16px}
+.patology-card{background:white;border-radius:14px;padding:15px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;border:2px solid transparent;transition:border-color 0.15s,box-shadow 0.15s;box-shadow:0 1px 5px rgba(0,0,0,0.06)}
+.patology-card:active{border-color:#4a7fbf}
+.pat-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.pat-info{flex:1}
+.pat-name{font-size:14px;font-weight:700;color:#1a1a1a}
+.pat-scales{font-size:11px;color:#9aa3b0;margin-top:3px}
+.pat-arrow{color:#c8d0da;font-size:20px}
+.form-header{background:white;padding:16px 20px 14px;border-bottom:1px solid #edf0f5}
+.form-header h2{font-size:17px;font-weight:800;color:#1e3a5f}
+.form-header p{font-size:12px;color:#9aa3b0;margin-top:4px}
+.form-body{padding:18px 16px}
+.form-group{margin-bottom:14px}
+.form-label{font-size:12px;font-weight:600;color:#6b7a8d;margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:0.3px}
+.form-input{width:100%;border:1.5px solid #e0e6ef;border-radius:10px;padding:11px 13px;font-size:16px;background:white;color:#1a1a1a;outline:none;transition:border-color 0.15s;-webkit-appearance:none}
+.form-input:focus{border-color:#4a7fbf}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.form-section-label{font-size:11px;font-weight:700;color:#9aa3b0;text-transform:uppercase;letter-spacing:0.6px;margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid #edf0f5}
+.tiempo-options{display:flex;flex-direction:column;gap:8px}
+.tiempo-option{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1.5px solid #e0e6ef;border-radius:10px;cursor:pointer;background:white;transition:all 0.15s}
+.tiempo-option.selected{border-color:#4a7fbf;background:#eef4fc}
+.tiempo-radio{width:20px;height:20px;border-radius:50%;border:2px solid #c8d2df;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.tiempo-option.selected .tiempo-radio{border-color:#4a7fbf;background:#4a7fbf}
+.tiempo-option.selected .tiempo-radio::after{content:'';width:7px;height:7px;border-radius:50%;background:white;display:block}
+.tiempo-option span{font-size:14px;color:#3a4a5c;font-weight:500}
+.btn-start{width:100%;background:linear-gradient(135deg,#1e3a5f 0%,#4a7fbf 100%);color:white;border:none;border-radius:12px;padding:16px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px}
+.progress-header{background:white;padding:14px 18px 12px;border-bottom:1px solid #edf0f5}
+.progress-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.scale-name-badge{font-size:13px;font-weight:700;color:#1e3a5f}
+.scale-counter{font-size:12px;color:#9aa3b0;font-weight:600}
+.progress-bar-bg{background:#e8edf4;border-radius:6px;height:5px}
+.progress-bar-fill{background:linear-gradient(90deg,#4a7fbf,#6ab0e8);border-radius:6px;height:5px;transition:width 0.35s}
+.scale-body{padding:16px}
+.scale-intro{background:#eef4fc;border-left:3px solid #4a7fbf;border-radius:0 10px 10px 0;padding:12px 14px;margin-bottom:16px;font-size:13px;color:#2d5f8f;line-height:1.55}
+.question-card{background:white;border-radius:13px;padding:15px;margin-bottom:12px;box-shadow:0 1px 5px rgba(0,0,0,0.06)}
+.question-text{font-size:14px;font-weight:600;color:#1a1a1a;margin-bottom:12px;line-height:1.5}
+.options-list{display:flex;flex-direction:column;gap:8px}
+.option-btn{display:flex;align-items:center;gap:12px;padding:12px 13px;border:1.5px solid #e4eaf3;border-radius:10px;cursor:pointer;background:white;text-align:left;transition:all 0.15s;width:100%}
+.option-btn.selected{border-color:#4a7fbf;background:#eef4fc}
+.option-radio{width:20px;height:20px;border-radius:50%;border:2px solid #c8d2df;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.option-btn.selected .option-radio{border-color:#4a7fbf;background:#4a7fbf}
+.option-btn.selected .option-radio::after{content:'';width:7px;height:7px;border-radius:50%;background:white;display:block}
+.option-text{font-size:13px;color:#3a4a5c;line-height:1.4}
+.vas-container{padding:6px 0}
+.vas-slider{width:100%;margin:12px 0 8px;accent-color:#4a7fbf}
+.vas-labels{display:flex;justify-content:space-between;font-size:11px;color:#9aa3b0}
+.vas-value{text-align:center;font-size:48px;font-weight:800;color:#1e3a5f;margin:8px 0}
+.nav-btns{display:flex;gap:10px;padding:12px 16px;background:white;border-top:1px solid #edf0f5;position:sticky;bottom:0;z-index:10}
+.btn-prev{flex:1;background:#f0f3f8;color:#6b7a8d;border:none;border-radius:10px;padding:14px;font-size:15px;font-weight:600;cursor:pointer}
+.btn-next{flex:2;background:#1e3a5f;color:white;border:none;border-radius:10px;padding:14px;font-size:15px;font-weight:700;cursor:pointer}
+.btn-next.btn-finish{background:#27a060}
+.results-header{background:linear-gradient(135deg,#27a060,#2ecc71);color:white;padding:28px 20px 20px;text-align:center}
+.results-header h2{font-size:20px;font-weight:800;margin-bottom:5px}
+.results-header p{font-size:13px;opacity:0.85}
+.checkmark{font-size:48px;margin-bottom:10px}
+.score-cards{padding:16px;display:flex;flex-direction:column;gap:10px}
+.score-card{background:white;border-radius:14px;padding:16px;box-shadow:0 1px 5px rgba(0,0,0,0.06)}
+.score-card-name{font-size:13px;font-weight:700;color:#1a1a1a;margin-bottom:6px}
+.score-vals{display:flex;align-items:baseline;gap:4px;margin-bottom:8px}
+.score-num{font-size:32px;font-weight:800;color:#1e3a5f}
+.score-max{font-size:14px;color:#b0bac6}
+.score-bar-bg{background:#edf0f5;border-radius:6px;height:7px}
+.score-bar-fill{border-radius:6px;height:7px;transition:width 0.6s}
+.score-interp{font-size:12px;margin-top:7px;font-weight:700;padding:4px 10px;border-radius:6px;display:inline-block}
+.results-actions{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+.btn-new{background:#1e3a5f;color:white;border:none;border-radius:12px;padding:15px;font-size:15px;font-weight:700;cursor:pointer}
+.btn-export-results{background:#27a060;color:white;border:none;border-radius:12px;padding:15px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.db-header{background:white;padding:14px 18px;border-bottom:1px solid #edf0f5}
+.db-header h2{font-size:17px;font-weight:800;color:#1e3a5f}
+.db-header p{font-size:12px;color:#9aa3b0;margin-top:3px}
+.db-export-btn{margin:14px 16px 0;background:#27a060;color:white;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;width:calc(100% - 32px);display:flex;align-items:center;justify-content:center;gap:7px}
+.db-list{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.db-item{background:white;border-radius:12px;padding:13px 15px;box-shadow:0 1px 5px rgba(0,0,0,0.06)}
+.db-item-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px}
+.db-item-name{font-size:13px;font-weight:700}
+.db-item-date{font-size:11px;color:#b0bac6}
+.db-item-pat{font-size:12px;color:#7a8fa6;margin-bottom:8px}
+.db-scores{display:flex;flex-wrap:wrap;gap:5px}
+.db-score-badge{background:#eef4fc;color:#1e3a5f;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700}
+.empty-db{text-align:center;padding:50px 20px;color:#b0bac6}
+.empty-db-icon{font-size:48px;margin-bottom:12px}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #e8edf4;display:flex;z-index:99;box-shadow:0 -2px 8px rgba(0,0,0,0.06);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav-tab{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0 12px;cursor:pointer;color:#aab5c4;border:none;background:none}
+.nav-tab.active{color:#1e3a5f}
+.nav-tab span{font-size:10px;margin-top:3px;font-weight:600}
+.nav-tab .tab-icon{font-size:22px}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#1e3a5f;color:white;padding:11px 22px;border-radius:22px;font-size:13px;font-weight:600;z-index:1000;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,0.2)}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="header">
+  <img src="data:image/jpeg;base64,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" alt="COT">
+  <div><div class="header-title">Escalas Centro COT</div><div class="header-sub">Evaluación funcional ortopédica</div></div>
+  <div class="header-right"><button class="btn-export-top" onclick="exportToExcel()">📊 Excel <span class="badge" id="db-count-badge">0</span></button></div>
+</div>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="home-wrap">
+    <div class="home-logo-area">
+      <img src="data:image/jpeg;base64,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" alt="Logo Centro COT">
+      <h1>Escalas Centro COT</h1>
+      <p>Evaluación funcional ortopédica</p>
+    </div>
+    <div class="spec-buttons">
+      <button class="spec-btn spec-btn-hip" onclick="showSubmenu('hip')">
+        <span class="spec-btn-icon">🦴</span>
+        <div class="spec-btn-info"><div class="spec-btn-title">Cadera</div><div class="spec-btn-sub">Prótesis · Artroscopia</div></div>
+        <span class="spec-btn-arrow">›</span>
+      </button>
+      <button class="spec-btn spec-btn-knee" onclick="showSubmenu('knee')">
+        <span class="spec-btn-icon">🦵</span>
+        <div class="spec-btn-info"><div class="spec-btn-title">Rodilla</div><div class="spec-btn-sub">Prótesis · LCA · Rótula</div></div>
+        <span class="spec-btn-arrow">›</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SUBMENU -->
+<div class="screen" id="screen-submenu">
+  <div class="submenu-header">
+    <button class="back-btn" onclick="goHome()">← Volver</button>
+    <h2 id="submenu-title"></h2>
+  </div>
+  <div class="section-title" id="submenu-section"></div>
+  <div class="patology-grid" id="submenu-grid"></div>
+</div>
+
+<!-- PATIENT FORM -->
+<div class="screen" id="screen-patient">
+  <div class="form-header">
+    <button class="back-btn" id="patient-back-btn">← Volver</button>
+    <h2 id="form-patology-title"></h2>
+    <p id="form-scales-list"></p>
+  </div>
+  <div class="form-body">
+    <div class="form-section-label">Datos personales</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="inp-name" type="text" placeholder="Nombre"></div>
+      <div class="form-group"><label class="form-label">Apellidos</label><input class="form-input" id="inp-surname" type="text" placeholder="Apellidos"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha nacimiento</label><input class="form-input" id="inp-dob" type="date"></div>
+      <div class="form-group"><label class="form-label">Sexo</label>
+        <select class="form-input" id="inp-sex"><option value="">Seleccionar</option><option>Hombre</option><option>Mujer</option><option>Otro</option></select>
+      </div>
+    </div>
+    <div class="form-row-3">
+      <div class="form-group"><label class="form-label">Peso (kg)</label><input class="form-input" id="inp-weight" type="number" min="30" max="250" placeholder="kg"></div>
+      <div class="form-group"><label class="form-label">Talla (cm)</label><input class="form-input" id="inp-height" type="number" min="100" max="220" placeholder="cm"></div>
+      <div class="form-group"><label class="form-label">Lateralidad</label>
+        <select class="form-input" id="inp-side"><option value="">—</option><option value="Izquierda">Izquierda</option><option value="Derecha">Derecha</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Cirujano responsable</label><input class="form-input" id="inp-surgeon" type="text" placeholder="Dr./Dra."></div>
+    <div class="form-section-label">Tiempo desde la intervención</div>
+    <div class="form-group">
+      <div class="tiempo-options">
+        <div class="tiempo-option" id="tiempo-pre" onclick="selectTiempo('preoperatoria')"><div class="tiempo-radio"></div><span>Preoperatoria</span></div>
+        <div class="tiempo-option" id="tiempo-1y" onclick="selectTiempo('1 año')"><div class="tiempo-radio"></div><span>1 año</span></div>
+        <div class="tiempo-option" id="tiempo-more" onclick="selectTiempo('más de 1 año')"><div class="tiempo-radio"></div><span>Más de 1 año</span></div>
+      </div>
+    </div>
+    <button class="btn-start" onclick="startScales()">Iniciar evaluación →</button>
+  </div>
+</div>
+
+<!-- SCALE -->
+<div class="screen" id="screen-scale">
+  <div class="progress-header">
+    <div class="progress-info">
+      <span class="scale-name-badge" id="current-scale-name"></span>
+      <span class="scale-counter" id="scale-counter"></span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+  <div class="scale-body" id="scale-body"></div>
+  <div class="nav-btns">
+    <button class="btn-prev" onclick="prevScale()">← Anterior</button>
+    <button class="btn-next" id="btn-next" onclick="nextScale()">Siguiente →</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="screen" id="screen-results">
+  <div class="results-header"><div class="checkmark">✓</div><h2>Evaluación completada</h2><p id="results-patient-name"></p></div>
+  <div class="score-cards" id="score-cards"></div>
+  <div class="results-actions">
+    <button class="btn-export-results" onclick="exportToExcel()">📊 Exportar base de datos Excel</button>
+    <button class="btn-new" onclick="goHome()">Nueva evaluación</button>
+  </div>
+</div>
+
+<!-- DATABASE -->
+<div class="screen" id="screen-db">
+  <div class="db-header"><h2>Base de datos</h2><p id="db-subtitle">0 evaluaciones registradas</p></div>
+  <button class="db-export-btn" onclick="exportToExcel()">📊 Exportar todo a Excel</button>
+  <div class="db-list" id="db-list"></div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-tab active" id="navtab-home" onclick="showNavTab('home')"><span class="tab-icon">🏠</span><span>Inicio</span></button>
+  <button class="nav-tab" id="navtab-db" onclick="showNavTab('db')"><span class="tab-icon">📋</span><span>Registros</span></button>
+</div>
+
+<script>
+const LOGO_B64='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';
+const PATOLOGIES={hip_prosthesis:{name:"Prótesis de cadera",icon:"🦴",color:"#eef4fc",spec:"hip",scales:["harris_hip","oxford_hip","vas"]},hip_arthroscopy:{name:"Artroscopia de cadera",icon:"🔬",color:"#edfaf3",spec:"hip",scales:["ihot33","hos_adl","hos_ss"]},knee_prosthesis:{name:"Prótesis de rodilla",icon:"🦵",color:"#fff8e6",spec:"knee",scales:["oxford_knee","koos","vas"]},acl:{name:"Ligamentoplastia (LCA)",icon:"⚡",color:"#f5eeff",spec:"knee",scales:["ikdc2000","lysholm","tegner"]},patella:{name:"Patología rotuliana",icon:"🎯",color:"#fff0f0",spec:"knee",scales:["ikdc2000","tegner","kujala"]}};
+const SCALES={
+harris_hip:{name:"Harris Hip Score",shortName:"HHS",maxScore:100,intro:"Por favor, responde las siguientes preguntas sobre tu cadera operada. Selecciona la opción que mejor describa tu situación en las últimas 4 semanas.",questions:[{text:"¿Cómo describirías el dolor en tu cadera?",options:[{text:"Ningún dolor",score:44},{text:"Dolor leve, ocasional, sin compromiso de actividades",score:40},{text:"Dolor leve, sin efecto en actividades normales, raramente moderado con actividad inusual",score:30},{text:"Dolor moderado, tolerable, con limitación parcial de actividades",score:20},{text:"Dolor marcado, grave limitación de actividades",score:10},{text:"Dolor totalmente incapacitante",score:0}]},{text:"¿Cuánto caminas sin dolor o sin necesitar sentarte?",options:[{text:"Sin limitación",score:11},{text:"Más de 1 hora / 6 manzanas",score:8},{text:"30 minutos a 1 hora / 2-3 manzanas",score:5},{text:"Solo en interiores",score:2},{text:"Incapaz de caminar / cama y silla",score:0}]},{text:"¿Usas algún apoyo para caminar?",options:[{text:"Ninguno",score:11},{text:"Bastón en distancias largas",score:7},{text:"Bastón la mayor parte del tiempo",score:5},{text:"Una muleta",score:3},{text:"Dos bastones / dos muletas",score:2},{text:"No puedo caminar ni con apoyo",score:0}]},{text:"¿Tienes cojera al caminar?",options:[{text:"Ninguna",score:11},{text:"Leve",score:8},{text:"Moderada",score:5},{text:"Grave",score:0}]},{text:"¿Puedes subir escaleras?",options:[{text:"Normalmente, sin necesitar apoyo en la barandilla",score:4},{text:"Con apoyo en la barandilla",score:2},{text:"De cualquier forma",score:1},{text:"Incapaz",score:0}]},{text:"¿Puedes ponerte los zapatos y calcetines?",options:[{text:"Con facilidad",score:4},{text:"Con dificultad",score:2},{text:"Incapaz",score:0}]},{text:"¿Puedes sentarte en una silla?",options:[{text:"Cómodamente en cualquier silla durante 1 hora",score:5},{text:"En una silla alta durante media hora",score:3},{text:"Incapaz de sentarse cómodamente en ninguna silla",score:0}]},{text:"¿Puedes utilizar transporte público?",options:[{text:"Sí",score:1},{text:"No",score:0}]}],interpret:s=>s>=90?{label:"Excelente",color:"#27a060"}:s>=80?{label:"Bueno",color:"#2ecc71"}:s>=70?{label:"Aceptable",color:"#f39c12"}:{label:"Malo",color:"#e74c3c"}},
+oxford_hip:{name:"Oxford Hip Score",shortName:"OHS",maxScore:48,intro:"Las siguientes preguntas se refieren a tu cadera durante las últimas 4 semanas.",questions:[{text:"¿Cómo describirías el dolor que habitualmente sientes en tu cadera?",options:[{text:"Ninguno",score:4},{text:"Muy leve",score:3},{text:"Leve",score:2},{text:"Moderado",score:1},{text:"Grave",score:0}]},{text:"¿Has tenido dificultad para lavarte y secarte a causa de tu cadera?",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Dificultad extrema",score:1},{text:"Imposible",score:0}]},{text:"¿Has tenido dificultad para entrar o salir de un coche?",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Dificultad extrema",score:1},{text:"Imposible",score:0}]},{text:"¿Cuánto has podido caminar antes de que el dolor se volviera intenso?",options:[{text:"Sin dolor / más de 30 min",score:4},{text:"16-30 minutos",score:3},{text:"5-15 minutos",score:2},{text:"Solo en casa",score:1},{text:"Nada",score:0}]},{text:"¿Cuánto dolor has sentido al levantarte de una silla?",options:[{text:"Ninguno",score:4},{text:"Muy leve",score:3},{text:"Leve",score:2},{text:"Moderado",score:1},{text:"Grave",score:0}]},{text:"¿Has tenido cojera al caminar a causa de tu cadera?",options:[{text:"Raramente / nunca",score:4},{text:"A veces / solo al principio",score:3},{text:"Con frecuencia",score:2},{text:"La mayoría del tiempo",score:1},{text:"Todo el tiempo",score:0}]},{text:"¿Podías arrodillarte o levantarte del suelo después?",options:[{text:"Sí, fácilmente",score:4},{text:"Con poca dificultad",score:3},{text:"Con dificultad moderada",score:2},{text:"Con gran dificultad",score:1},{text:"No",score:0}]},{text:"¿Has tenido dolor durante la noche en la cama?",options:[{text:"Ninguna noche",score:4},{text:"Solo 1 o 2 noches",score:3},{text:"Algunas noches",score:2},{text:"La mayoría de las noches",score:1},{text:"Cada noche",score:0}]},{text:"¿Te ha impedido el dolor de cadera tu trabajo o las tareas del hogar?",options:[{text:"No",score:4},{text:"Un poco",score:3},{text:"Moderadamente",score:2},{text:"Bastante",score:1},{text:"Totalmente",score:0}]},{text:"¿Has sentido que tu cadera podría 'fallarte' al caminar?",options:[{text:"Raramente / nunca",score:4},{text:"A veces",score:3},{text:"Con frecuencia",score:2},{text:"La mayoría del tiempo",score:1},{text:"Todo el tiempo",score:0}]},{text:"¿Puedes hacer las compras tú solo?",options:[{text:"Sí, fácilmente",score:4},{text:"Con poca dificultad",score:3},{text:"Con dificultad moderada",score:2},{text:"Con gran dificultad",score:1},{text:"No",score:0}]},{text:"¿Puedes bajar un tramo de escaleras?",options:[{text:"Sí, fácilmente",score:4},{text:"Con poca dificultad",score:3},{text:"Con dificultad moderada",score:2},{text:"Con gran dificultad",score:1},{text:"No",score:0}]}],interpret:s=>s>=41?{label:"Excelente",color:"#27a060"}:s>=34?{label:"Bueno",color:"#2ecc71"}:s>=27?{label:"Aceptable",color:"#f39c12"}:s>=20?{label:"Malo",color:"#e67e22"}:{label:"Muy malo",color:"#e74c3c"}},
+oxford_knee:{name:"Oxford Knee Score",shortName:"OKS",maxScore:48,intro:"Las siguientes preguntas se refieren a tu rodilla durante las últimas 4 semanas.",questions:[{text:"¿Cómo describirías el dolor que habitualmente sientes en tu rodilla?",options:[{text:"Ninguno",score:4},{text:"Muy leve",score:3},{text:"Leve",score:2},{text:"Moderado",score:1},{text:"Grave",score:0}]},{text:"¿Has tenido dificultad para lavarte y secarte a causa de tu rodilla?",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Dificultad extrema",score:1},{text:"Imposible",score:0}]},{text:"¿Has tenido dificultad para entrar o salir de un coche?",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Dificultad extrema",score:1},{text:"Imposible",score:0}]},{text:"¿Cuánto tiempo puedes caminar antes de que el dolor sea intenso?",options:[{text:"Sin dolor / más de 30 min",score:4},{text:"16-30 minutos",score:3},{text:"5-15 minutos",score:2},{text:"Solo por casa",score:1},{text:"Nada",score:0}]},{text:"¿Cuánto dolor has sentido al levantarte de una silla?",options:[{text:"Ninguno",score:4},{text:"Muy leve",score:3},{text:"Leve",score:2},{text:"Moderado",score:1},{text:"Grave",score:0}]},{text:"¿Has tenido cojera al caminar a causa de tu rodilla?",options:[{text:"Raramente / nunca",score:4},{text:"A veces",score:3},{text:"Con frecuencia",score:2},{text:"La mayoría del tiempo",score:1},{text:"Todo el tiempo",score:0}]},{text:"¿Podías arrodillarte o levantarte del suelo después?",options:[{text:"Sí, fácilmente",score:4},{text:"Con poca dificultad",score:3},{text:"Con dificultad moderada",score:2},{text:"Con gran dificultad",score:1},{text:"No",score:0}]},{text:"¿Has tenido dolor de rodilla durante la noche en la cama?",options:[{text:"Ninguna noche",score:4},{text:"Solo 1 o 2 noches",score:3},{text:"Algunas noches",score:2},{text:"La mayoría de las noches",score:1},{text:"Cada noche",score:0}]},{text:"¿Te ha impedido el dolor de rodilla tu trabajo o las tareas del hogar?",options:[{text:"No",score:4},{text:"Un poco",score:3},{text:"Moderadamente",score:2},{text:"Bastante",score:1},{text:"Totalmente",score:0}]},{text:"¿Has sentido que la rodilla podría 'ceder' al caminar?",options:[{text:"Raramente / nunca",score:4},{text:"A veces",score:3},{text:"Con frecuencia",score:2},{text:"La mayoría del tiempo",score:1},{text:"Todo el tiempo",score:0}]},{text:"¿Puedes hacer las compras tú solo?",options:[{text:"Sí, fácilmente",score:4},{text:"Con poca dificultad",score:3},{text:"Con dificultad moderada",score:2},{text:"Con gran dificultad",score:1},{text:"No",score:0}]},{text:"¿Puedes bajar un tramo de escaleras?",options:[{text:"Sí, fácilmente",score:4},{text:"Con poca dificultad",score:3},{text:"Con dificultad moderada",score:2},{text:"Con gran dificultad",score:1},{text:"No",score:0}]}],interpret:s=>s>=41?{label:"Excelente",color:"#27a060"}:s>=34?{label:"Bueno",color:"#2ecc71"}:s>=27?{label:"Aceptable",color:"#f39c12"}:s>=20?{label:"Malo",color:"#e67e22"}:{label:"Muy malo",color:"#e74c3c"}},
+vas:{name:"Escala VAS Dolor",shortName:"VAS",maxScore:10,isVAS:true,intro:"Indica en la escala de 0 a 10 cuánto dolor has sentido en los últimos 7 días. 0 = sin dolor, 10 = el peor dolor imaginable.",questions:[],interpret:s=>s<=2?{label:"Dolor leve",color:"#27a060"}:s<=5?{label:"Dolor moderado",color:"#f39c12"}:s<=7?{label:"Dolor intenso",color:"#e67e22"}:{label:"Dolor severo",color:"#e74c3c"}},
+ihot33:{name:"iHOT-33",shortName:"iHOT-33",maxScore:100,intro:"Este cuestionario evalúa tu calidad de vida relacionada con la cadera. Responde cómo te has sentido durante la última semana.",questions:[{text:"¿Tienes dolor en la cadera con las actividades físicas?",options:[{text:"Ningún problema",score:4},{text:"Pequeño problema",score:3},{text:"Problema moderado",score:2},{text:"Gran problema",score:1},{text:"Problema extremo",score:0}]},{text:"¿Tienes rigidez en la cadera por la mañana?",options:[{text:"Ninguna",score:4},{text:"Poca",score:3},{text:"Moderada",score:2},{text:"Bastante",score:1},{text:"Extrema",score:0}]},{text:"¿Tienes dificultad para hacer deporte o actividad física?",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"¿La cadera te preocupa o te genera ansiedad?",options:[{text:"Nunca",score:4},{text:"Raramente",score:3},{text:"A veces",score:2},{text:"Con frecuencia",score:1},{text:"Siempre",score:0}]},{text:"¿Tienes dificultad al realizar actividades sociales o de ocio?",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"¿El problema de cadera afecta a tu trabajo o estudios?",options:[{text:"En absoluto",score:4},{text:"Un poco",score:3},{text:"Moderadamente",score:2},{text:"Bastante",score:1},{text:"Totalmente",score:0}]},{text:"¿Sientes dolor al estar mucho tiempo de pie?",options:[{text:"Ningún dolor",score:4},{text:"Leve",score:3},{text:"Moderado",score:2},{text:"Intenso",score:1},{text:"Insoportable",score:0}]},{text:"¿Te sientes frustrado/a por no poder hacer lo que quisieras?",options:[{text:"Nunca",score:4},{text:"Raramente",score:3},{text:"A veces",score:2},{text:"Con frecuencia",score:1},{text:"Siempre",score:0}]}],interpret:s=>s>=75?{label:"Excelente",color:"#27a060"}:s>=50?{label:"Bueno",color:"#2ecc71"}:s>=25?{label:"Moderado",color:"#f39c12"}:{label:"Malo",color:"#e74c3c"}},
+hos_adl:{name:"HOS-ADL",shortName:"HOS-ADL",maxScore:100,intro:"Indica qué nivel de dificultad has experimentado en las siguientes actividades durante la última semana.",questions:[{text:"Ponerse de pie desde una silla",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Subir escaleras",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Bajar escaleras",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Caminar en superficies desiguales",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Llevar objetos pesados (ej: bolsas de la compra)",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Ponerse los calcetines y zapatos",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Conducir",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Realizar tareas domésticas ligeras",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]}],interpret:s=>s>=80?{label:"Excelente",color:"#27a060"}:s>=60?{label:"Bueno",color:"#2ecc71"}:s>=40?{label:"Moderado",color:"#f39c12"}:{label:"Malo",color:"#e74c3c"}},
+hos_ss:{name:"HOS-Sport",shortName:"HOS-SS",maxScore:100,intro:"¿Has podido realizar las siguientes actividades deportivas durante la última semana?",questions:[{text:"Caminar a paso ligero",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Correr a velocidad moderada",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Correr a máxima velocidad",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Saltar y caer sobre la pierna afectada",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Girar o cambiar de dirección de forma rápida",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"Practicar tu deporte o actividad habitual",options:[{text:"Sin dificultad",score:4},{text:"Poca dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]}],interpret:s=>s>=80?{label:"Excelente",color:"#27a060"}:s>=60?{label:"Bueno",color:"#2ecc71"}:s>=40?{label:"Moderado",color:"#f39c12"}:{label:"Malo",color:"#e74c3c"}},
+koos:{name:"KOOS",shortName:"KOOS",maxScore:100,intro:"Indica cómo ha sido tu rodilla durante la última semana.",questions:[{text:"¿Con qué frecuencia tienes dolor de rodilla?",options:[{text:"Nunca",score:4},{text:"Mensualmente",score:3},{text:"Semanalmente",score:2},{text:"Diariamente",score:1},{text:"Siempre",score:0}]},{text:"¿Tienes rigidez matutina de rodilla?",options:[{text:"Ninguna",score:4},{text:"Leve",score:3},{text:"Moderada",score:2},{text:"Grave",score:1},{text:"Extrema",score:0}]},{text:"¿Tienes dificultad para bajar escaleras?",options:[{text:"Ninguna",score:4},{text:"Leve",score:3},{text:"Moderada",score:2},{text:"Grave",score:1},{text:"Extrema",score:0}]},{text:"¿Tienes dificultad para levantarte de una silla?",options:[{text:"Ninguna",score:4},{text:"Leve",score:3},{text:"Moderada",score:2},{text:"Grave",score:1},{text:"Extrema",score:0}]},{text:"¿Tienes dificultad para doblar completamente la rodilla?",options:[{text:"Ninguna",score:4},{text:"Leve",score:3},{text:"Moderada",score:2},{text:"Grave",score:1},{text:"Extrema",score:0}]},{text:"¿Con qué frecuencia eres consciente de tu problema de rodilla?",options:[{text:"Nunca",score:4},{text:"Mensualmente",score:3},{text:"Semanalmente",score:2},{text:"Diariamente",score:1},{text:"Siempre",score:0}]},{text:"¿Has modificado tu estilo de vida para evitar actividades dañinas para tu rodilla?",options:[{text:"Nada",score:4},{text:"Levemente",score:3},{text:"Moderadamente",score:2},{text:"Bastante",score:1},{text:"Totalmente",score:0}]},{text:"¿Tienes confianza en tu rodilla?",options:[{text:"Totalmente",score:4},{text:"Bastante",score:3},{text:"Moderadamente",score:2},{text:"Algo",score:1},{text:"Nada",score:0}]}],interpret:s=>s>=80?{label:"Excelente",color:"#27a060"}:s>=60?{label:"Bueno",color:"#2ecc71"}:s>=40?{label:"Moderado",color:"#f39c12"}:{label:"Malo",color:"#e74c3c"}},
+ikdc2000:{name:"IKDC-2000",shortName:"IKDC",maxScore:100,intro:"Completa el siguiente cuestionario sobre tu rodilla. Responde en base a tus síntomas durante la última semana.",questions:[{text:"¿Cuál es el nivel más alto de actividad que puedes realizar sin dolor significativo?",options:[{text:"Actividades muy extenuantes (saltar, girar bruscamente)",score:4},{text:"Actividades extenuantes (trabajo físico intenso, esquí, tenis)",score:3},{text:"Actividades moderadas (trabajo físico moderado, correr)",score:2},{text:"Actividades ligeras (caminar, tareas del hogar)",score:1},{text:"No puedo hacer ninguna actividad por el dolor",score:0}]},{text:"¿Con qué frecuencia tienes dolor de rodilla?",options:[{text:"Nunca",score:4},{text:"Mensualmente",score:3},{text:"Semanalmente",score:2},{text:"Diariamente",score:1},{text:"Siempre",score:0}]},{text:"¿Cuánta rigidez o inflamación tienes en la rodilla?",options:[{text:"Ninguna",score:4},{text:"Leve",score:3},{text:"Moderada",score:2},{text:"Grave",score:1},{text:"Extrema",score:0}]},{text:"¿Cuál es el nivel más alto de actividad sin que la rodilla falle?",options:[{text:"Actividades muy extenuantes",score:4},{text:"Actividades extenuantes",score:3},{text:"Actividades moderadas",score:2},{text:"Actividades ligeras",score:1},{text:"La rodilla falla con cualquier actividad",score:0}]},{text:"¿Cuánta dificultad tienes bajando escaleras?",options:[{text:"Ninguna",score:4},{text:"Leve",score:3},{text:"Moderada",score:2},{text:"Grave",score:1},{text:"Extrema",score:0}]},{text:"¿Cuánta dificultad tienes al ponerte en cuclillas?",options:[{text:"Ninguna",score:4},{text:"Leve",score:3},{text:"Moderada",score:2},{text:"Grave",score:1},{text:"Extrema",score:0}]},{text:"¿Cuánta dificultad tienes para correr en línea recta?",options:[{text:"Sin dificultad",score:4},{text:"Leve dificultad",score:3},{text:"Dificultad moderada",score:2},{text:"Gran dificultad",score:1},{text:"Imposible",score:0}]},{text:"¿Cómo calificarías tu función de rodilla?",options:[{text:"Normal / casi normal",score:4},{text:"Buena",score:3},{text:"Regular",score:2},{text:"Mala",score:1},{text:"Incapaz de hacer ninguna actividad",score:0}]}],interpret:s=>s>=75?{label:"Normal / casi normal",color:"#27a060"}:s>=50?{label:"Casi normal",color:"#2ecc71"}:s>=26?{label:"Anormal",color:"#f39c12"}:{label:"Muy anormal",color:"#e74c3c"}},
+lysholm:{name:"Lysholm Knee Score",shortName:"Lysholm",maxScore:100,intro:"Responde las siguientes preguntas sobre tu rodilla.",questions:[{text:"¿Tienes cojera al caminar?",options:[{text:"Ninguna",score:5},{text:"Leve o periódica",score:3},{text:"Grave y constante",score:0}]},{text:"¿Necesitas apoyo para caminar?",options:[{text:"No",score:5},{text:"Bastón o muleta",score:2},{text:"Imposible apoyar el peso",score:0}]},{text:"¿Sientes bloqueo en la rodilla?",options:[{text:"No bloqueo ni sensación de bloqueo",score:15},{text:"Sensación de bloqueo pero no bloqueo real",score:10},{text:"Bloqueo ocasional",score:6},{text:"Bloqueo frecuente",score:2},{text:"Rodilla bloqueada en la exploración",score:0}]},{text:"¿Sientes inestabilidad en la rodilla?",options:[{text:"Nunca",score:25},{text:"Raramente con actividad intensa",score:20},{text:"Frecuente con actividad intensa",score:15},{text:"Ocasionalmente con actividad moderada",score:10},{text:"Con caminar o actividades ligeras",score:5},{text:"En cada paso",score:0}]},{text:"¿Tienes dolor de rodilla?",options:[{text:"Ninguno",score:25},{text:"Inconstante y leve con esfuerzo intenso",score:20},{text:"Marcado con esfuerzo intenso",score:15},{text:"Marcado al caminar más de 2km",score:10},{text:"Marcado al caminar menos de 2km",score:5},{text:"Constante",score:0}]},{text:"¿Tienes inflamación de rodilla?",options:[{text:"Ninguna",score:10},{text:"Con esfuerzo intenso",score:6},{text:"Con esfuerzo ordinario",score:2},{text:"Constante",score:0}]},{text:"¿Puedes subir escaleras?",options:[{text:"Sin problemas",score:10},{text:"Ligeramente comprometido",score:6},{text:"Un peldaño a la vez",score:2},{text:"Imposible",score:0}]},{text:"¿Puedes ponerte en cuclillas?",options:[{text:"Sin problemas",score:5},{text:"Ligeramente comprometido",score:4},{text:"No más de 90°",score:2},{text:"Imposible",score:0}]}],interpret:s=>s>=95?{label:"Excelente",color:"#27a060"}:s>=84?{label:"Bueno",color:"#2ecc71"}:s>=65?{label:"Aceptable",color:"#f39c12"}:{label:"Malo",color:"#e74c3c"}},
+tegner:{name:"Escala de Actividad Tegner",shortName:"Tegner",maxScore:10,intro:"Selecciona el nivel de actividad más alto que puedes realizar actualmente.",questions:[{text:"¿Cuál es tu nivel de actividad actual?",options:[{text:"Nivel 10 — Deporte competitivo: fútbol nacional o internacional",score:10},{text:"Nivel 9 — Deporte competitivo: fútbol, hockey, squash, gimnasia",score:9},{text:"Nivel 8 — Deporte competitivo: raqueta, atletismo, esquí de fondo, lucha",score:8},{text:"Nivel 7 — Deporte competitivo: tenis, atletismo / fútbol recreativo",score:7},{text:"Nivel 6 — Deporte recreativo: tenis, bádminton, esquí alpino / trabajo pesado",score:6},{text:"Nivel 5 — Deporte recreativo: ciclismo, esquí / trabajo moderado-pesado",score:5},{text:"Nivel 4 — Ciclismo, esquí de fondo / trabajo físico moderado",score:4},{text:"Nivel 3 — Natación, caminar por terrenos irregulares / trabajo ligero",score:3},{text:"Nivel 2 — Caminar por superficies irregulares, incapaz de correr",score:2},{text:"Nivel 1 — Solo caminar por superficies planas",score:1},{text:"Nivel 0 — Baja por incapacidad por problemas de rodilla",score:0}]}],interpret:s=>s>=7?{label:"Actividad alta",color:"#27a060"}:s>=4?{label:"Actividad moderada",color:"#f39c12"}:s>=2?{label:"Actividad baja",color:"#e67e22"}:{label:"Actividad muy baja",color:"#e74c3c"}},
+kujala:{name:"Kujala Anterior Knee Pain",shortName:"Kujala",maxScore:100,intro:"Responde las siguientes preguntas sobre el dolor en la parte anterior de tu rodilla.",questions:[{text:"¿Tienes cojera al caminar?",options:[{text:"No",score:5},{text:"Leve/periódica",score:3},{text:"Constante",score:0}]},{text:"¿Puedes apoyar tu peso en la pierna afectada?",options:[{text:"Sin problema",score:5},{text:"Con dolor",score:3},{text:"Solo con apoyo",score:1},{text:"Imposible",score:0}]},{text:"¿Cuánto puedes caminar sin dolor?",options:[{text:"Sin limitación",score:6},{text:"Más de 2km",score:4},{text:"1-2km",score:2},{text:"Menos de 1km",score:1},{text:"No puedo caminar",score:0}]},{text:"¿Tienes dolor al subir escaleras?",options:[{text:"Sin problema",score:10},{text:"Leve dolor",score:8},{text:"Dolor moderado",score:5},{text:"Dolor grave",score:2},{text:"Imposible",score:0}]},{text:"¿Tienes dolor al hacer cuclillas?",options:[{text:"Sin problema",score:10},{text:"Leve dolor",score:8},{text:"Moderado",score:4},{text:"Imposible más de 90°",score:2},{text:"Imposible",score:0}]},{text:"¿Tienes dolor al correr?",options:[{text:"Sin problema",score:10},{text:"Leve tras 2km",score:8},{text:"Leve desde el inicio",score:6},{text:"Moderado",score:3},{text:"Grave / imposible",score:0}]},{text:"¿Tienes dolor al saltar?",options:[{text:"Sin problema",score:10},{text:"Leve",score:7},{text:"Moderado",score:4},{text:"Grave",score:2},{text:"Imposible",score:0}]},{text:"¿Tienes dolor al estar sentado con la rodilla doblada mucho tiempo?",options:[{text:"Sin problema",score:10},{text:"Después de 2h",score:8},{text:"Después de 1h",score:6},{text:"Después de 0.5h",score:4},{text:"Siempre",score:0}]},{text:"¿Tienes hinchazón o inflamación de rodilla?",options:[{text:"Ninguna",score:10},{text:"Tras esfuerzo intenso",score:8},{text:"Tras esfuerzo habitual",score:6},{text:"Siempre",score:4},{text:"Continua e importante",score:0}]},{text:"¿Tienes alguna atrofia del muslo?",options:[{text:"No",score:5},{text:"Leve",score:3},{text:"Grave",score:0}]},{text:"¿Puedes doblar completamente la rodilla?",options:[{text:"Sin problema",score:6},{text:"Algo limitado",score:4},{text:"No más de 90°",score:2},{text:"Imposible",score:0}]}],interpret:s=>s>=90?{label:"Excelente",color:"#27a060"}:s>=75?{label:"Bueno",color:"#2ecc71"}:s>=56?{label:"Aceptable",color:"#f39c12"}:{label:"Malo",color:"#e74c3c"}}
+};
+
+let database=JSON.parse(localStorage.getItem('cotescalas_db')||'[]');
+let currentPatology=null,currentPatient={},currentScaleIndex=0,currentScales=[],answers={},vasValues={},currentSpec=null,selectedTiempo=null;
+
+function saveDB(){localStorage.setItem('cotescalas_db',JSON.stringify(database));updateStats();}
+function updateStats(){document.getElementById('db-count-badge').textContent=database.length;}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+function selectTiempo(val){
+  selectedTiempo=val;
+  ['pre','1y','more'].forEach(id=>document.getElementById('tiempo-'+id).classList.remove('selected'));
+  const map={'preoperatoria':'pre','1 año':'1y','más de 1 año':'more'};
+  document.getElementById('tiempo-'+map[val]).classList.add('selected');
+}
+
+function showSubmenu(spec){
+  currentSpec=spec;
+  document.getElementById('submenu-title').textContent=spec==='hip'?'Cadera':'Rodilla';
+  document.getElementById('submenu-section').textContent=spec==='hip'?'Patologías de cadera':'Patologías de rodilla';
+  const grid=document.getElementById('submenu-grid');grid.innerHTML='';
+  Object.entries(PATOLOGIES).filter(([,p])=>p.spec===spec).forEach(([key,pat])=>{
+    const card=document.createElement('div');card.className='patology-card';
+    card.innerHTML=`<div class="pat-icon" style="background:${pat.color};">${pat.icon}</div>
+      <div class="pat-info"><div class="pat-name">${pat.name}</div><div class="pat-scales">${pat.scales.map(s=>SCALES[s].shortName).join(' · ')}</div></div>
+      <div class="pat-arrow">›</div>`;
+    card.onclick=()=>selectPatology(key);grid.appendChild(card);
+  });
+  showScreen('submenu');
+}
+
+function selectPatology(key){
+  currentPatology=key;const pat=PATOLOGIES[key];
+  document.getElementById('form-patology-title').textContent=pat.name;
+  document.getElementById('form-scales-list').textContent='Escalas: '+pat.scales.map(s=>SCALES[s].name).join(', ');
+  document.getElementById('patient-back-btn').onclick=()=>showSubmenu(currentSpec);
+  selectedTiempo=null;['pre','1y','more'].forEach(id=>document.getElementById('tiempo-'+id).classList.remove('selected'));
+  showScreen('patient');
+}
+
+function startScales(){
+  const name=document.getElementById('inp-name').value.trim();
+  const surname=document.getElementById('inp-surname').value.trim();
+  if(!name||!surname){showToast('Por favor introduce nombre y apellidos');return;}
+  if(!selectedTiempo){showToast('Por favor selecciona el tiempo desde la intervención');return;}
+  currentPatient={name,surname,dob:document.getElementById('inp-dob').value,sex:document.getElementById('inp-sex').value,weight:document.getElementById('inp-weight').value,height:document.getElementById('inp-height').value,side:document.getElementById('inp-side').value,surgeon:document.getElementById('inp-surgeon').value,tiempo:selectedTiempo,patology:PATOLOGIES[currentPatology].name,date:new Date().toLocaleDateString('es-ES')};
+  currentScales=PATOLOGIES[currentPatology].scales;currentScaleIndex=0;answers={};vasValues={};
+  renderScale();showScreen('scale');
+}
+
+function renderScale(){
+  const sk=currentScales[currentScaleIndex];const scale=SCALES[sk];
+  document.getElementById('current-scale-name').textContent=scale.name;
+  document.getElementById('scale-counter').textContent=`${currentScaleIndex+1} / ${currentScales.length}`;
+  document.getElementById('progress-fill').style.width=(currentScaleIndex/currentScales.length*100)+'%';
+  const isLast=currentScaleIndex===currentScales.length-1;
+  const btn=document.getElementById('btn-next');btn.textContent=isLast?'Finalizar ✓':'Siguiente →';btn.className='btn-next'+(isLast?' btn-finish':'');
+  const body=document.getElementById('scale-body');
+  if(scale.isVAS){
+    const val=vasValues[sk]!==undefined?vasValues[sk]:5;
+    body.innerHTML=`<div class="scale-intro">${scale.intro}</div><div class="question-card"><div class="question-text">Nivel de dolor (0 = sin dolor — 10 = insoportable)</div><div class="vas-container"><div class="vas-value" id="vas-display">${val}</div><input type="range" class="vas-slider" id="vas-slider" min="0" max="10" step="1" value="${val}"><div class="vas-labels"><span>0 — Sin dolor</span><span>10 — Insoportable</span></div></div></div>`;
+    document.getElementById('vas-slider').oninput=e=>{vasValues[sk]=parseInt(e.target.value);document.getElementById('vas-display').textContent=e.target.value;};
+    if(vasValues[sk]===undefined)vasValues[sk]=5;
+  } else {
+    if(!answers[sk])answers[sk]={};
+    let html=`<div class="scale-intro">${scale.intro}</div>`;
+    scale.questions.forEach((q,qi)=>{
+      const sel=answers[sk][qi];
+      html+=`<div class="question-card"><div class="question-text">${qi+1}. ${q.text}</div><div class="options-list">`;
+      q.options.forEach((opt,oi)=>{html+=`<button class="option-btn ${sel===oi?'selected':''}" onclick="selectOption('${sk}',${qi},${oi})"><div class="option-radio"></div><span class="option-text">${opt.text}</span></button>`;});
+      html+=`</div></div>`;
+    });
+    body.innerHTML=html;
+  }
+}
+
+function selectOption(sk,qi,oi){if(!answers[sk])answers[sk]={};answers[sk][qi]=oi;renderScale();}
+function allAnswered(){const sk=currentScales[currentScaleIndex];const scale=SCALES[sk];if(scale.isVAS)return true;return Object.keys(answers[sk]||{}).length===scale.questions.length;}
+
+function nextScale(){
+  if(!allAnswered()){showToast('Por favor responde todas las preguntas');return;}
+  if(currentScaleIndex<currentScales.length-1){currentScaleIndex++;renderScale();window.scrollTo(0,0);}
+  else finishEvaluation();
+}
+function prevScale(){if(currentScaleIndex>0){currentScaleIndex--;renderScale();window.scrollTo(0,0);}else showScreen('patient');}
+
+function calcScore(sk){
+  const scale=SCALES[sk];if(scale.isVAS)return vasValues[sk]!==undefined?vasValues[sk]:0;
+  const ans=answers[sk]||{};let total=0;
+  scale.questions.forEach((q,qi)=>{const oi=ans[qi];if(oi!==undefined)total+=q.options[oi].score;});
+  const rawMax=scale.questions.reduce((s,q)=>s+Math.max(...q.options.map(o=>o.score)),0);
+  if(scale.maxScore===100&&rawMax!==100)return Math.round((total/rawMax)*100);return total;
+}
+
+function finishEvaluation(){
+  const scores={};currentScales.forEach(sk=>{scores[sk]=calcScore(sk);});
+  const record={...currentPatient,scores,timestamp:Date.now()};
+  database.push(record);saveDB();renderResults(record);showScreen('results');renderDB();
+}
+
+function renderResults(record){
+  document.getElementById('results-patient-name').textContent=`${record.name} ${record.surname} — ${record.patology}`;
+  const container=document.getElementById('score-cards');container.innerHTML='';
+  Object.entries(record.scores).forEach(([sk,score])=>{
+    const scale=SCALES[sk];const interp=scale.interpret(score);const pct=Math.round((score/scale.maxScore)*100);
+    container.innerHTML+=`<div class="score-card"><div class="score-card-name">${scale.name}</div><div class="score-vals"><span class="score-num">${score}</span><span class="score-max">/ ${scale.maxScore}</span></div><div class="score-bar-bg"><div class="score-bar-fill" style="width:${pct}%;background:${interp.color};"></div></div><span class="score-interp" style="background:${interp.color}22;color:${interp.color};">${interp.label}</span></div>`;
+  });
+}
+
+function renderDB(){
+  const list=document.getElementById('db-list');
+  document.getElementById('db-subtitle').textContent=`${database.length} evaluaciones registradas`;
+  if(database.length===0){list.innerHTML='<div class="empty-db"><div class="empty-db-icon">📋</div><p>No hay evaluaciones registradas todavía</p></div>';return;}
+  list.innerHTML='';
+  [...database].reverse().forEach(rec=>{
+    const badges=Object.entries(rec.scores).map(([sk,score])=>`<span class="db-score-badge">${SCALES[sk].shortName}: ${score}</span>`).join('');
+    list.innerHTML+=`<div class="db-item"><div class="db-item-header"><span class="db-item-name">${rec.name} ${rec.surname}</span><span class="db-item-date">${rec.date}</span></div><div class="db-item-pat">${rec.patology} · ${rec.tiempo||''} · ${rec.side||''}</div><div class="db-scores">${badges}</div></div>`;
+  });
+}
+
+function exportToExcel(){
+  if(database.length===0){showToast('No hay datos para exportar');return;}
+  const rows=database.map(rec=>{
+    const row={'Fecha evaluación':rec.date,'Nombre':rec.name,'Apellidos':rec.surname,'Fecha nacimiento':rec.dob||'','Sexo':rec.sex||'','Peso (kg)':rec.weight||'','Talla (cm)':rec.height||'','Lateralidad':rec.side||'','Cirujano':rec.surgeon||'','Patología':rec.patology,'Tiempo intervención':rec.tiempo||''};
+    Object.entries(rec.scores).forEach(([sk,score])=>{const s=SCALES[sk];row[s.shortName+' (puntuación)']=score;row[s.shortName+' (máx)']=s.maxScore;row[s.shortName+' (resultado)']=s.interpret(score).label;});
+    return row;
+  });
+  const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Evaluaciones');
+  ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.max(k.length,14)}));
+  XLSX.writeFile(wb,`EscalasCOT_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('✓ Excel exportado correctamente');
+}
+
+function showScreen(name){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+name).classList.add('active');window.scrollTo(0,0);}
+function goHome(){showScreen('home');showNavTab('home');}
+function showNavTab(name){
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('navtab-'+name).classList.add('active');
+  if(name==='home')showScreen('home');
+  else if(name==='db'){renderDB();showScreen('db');}
+}
+updateStats();renderDB();
+</script>
+</body>
+</html>
